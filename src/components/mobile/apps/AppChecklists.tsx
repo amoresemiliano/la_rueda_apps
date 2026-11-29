@@ -18,6 +18,7 @@ import {
   ChecklistTemplate,
   DeviceAccessMode,
   Employee,
+  RoleId,
 } from '../../../types/domain';
 import { SharedDevicePinGate } from '../SharedDevicePinGate';
 
@@ -27,6 +28,7 @@ interface AppChecklistsProps {
   onIdentifiedSharedEmployee: (emp: Employee) => void;
   initialTab?: string;
   initialRecordId?: string;
+  effectiveRole?: RoleId;
 }
 
 export const AppChecklists: React.FC<AppChecklistsProps> = ({
@@ -35,6 +37,7 @@ export const AppChecklists: React.FC<AppChecklistsProps> = ({
   onIdentifiedSharedEmployee,
   initialTab,
   initialRecordId,
+  effectiveRole,
 }) => {
   const {
     state,
@@ -45,11 +48,12 @@ export const AppChecklists: React.FC<AppChecklistsProps> = ({
     createManualChecklistAssignment,
   } = useStore();
 
+  const role = effectiveRole || activeRole;
   const canSupervise =
-    activeRole === 'admin_vegen' ||
-    activeRole === 'supervisor_sector' ||
-    activeRole === 'deposito_rene' ||
-    activeRole === 'gerencia_pablo';
+    role === 'admin_vegen' ||
+    role === 'supervisor_sector' ||
+    role === 'deposito_rene' ||
+    role === 'gerencia_pablo';
 
   const [tab, setTab] = useState<'mis_checklists' | 'verificacion' | 'reasignar'>(
     initialTab === 'verificacion' && canSupervise
@@ -366,7 +370,7 @@ export const AppChecklists: React.FC<AppChecklistsProps> = ({
   return (
     <div className="px-4 py-4 space-y-4">
       {canSupervise && !activeTemplate && (
-        <div className="grid grid-cols-3 gap-1 p-1 bg-slate-200/70 rounded-xl">
+        <div className="grid grid-cols-3 gap-1 p-1 bg-slate-200/80 rounded-xl">
           <button
             type="button"
             onClick={() => {
@@ -374,7 +378,7 @@ export const AppChecklists: React.FC<AppChecklistsProps> = ({
               setBanner('');
             }}
             className={`min-h-[40px] rounded-lg text-[11px] font-semibold transition-colors ${
-              tab === 'mis_checklists' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+              tab === 'mis_checklists' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600'
             }`}
           >
             Asignados
@@ -386,7 +390,7 @@ export const AppChecklists: React.FC<AppChecklistsProps> = ({
               setBanner('');
             }}
             className={`min-h-[40px] rounded-lg text-[11px] font-semibold transition-colors ${
-              tab === 'verificacion' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+              tab === 'verificacion' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600'
             }`}
           >
             Verificar ({state.checklistExecutions.filter((e) => e.verificationStatus === 'pendiente' && e.completionStatus === 'enviado').length})
@@ -398,7 +402,7 @@ export const AppChecklists: React.FC<AppChecklistsProps> = ({
               setBanner('');
             }}
             className={`min-h-[40px] rounded-lg text-[11px] font-semibold transition-colors ${
-              tab === 'reasignar' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+              tab === 'reasignar' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600'
             }`}
           >
             Reasignar

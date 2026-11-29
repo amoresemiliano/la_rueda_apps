@@ -27,6 +27,7 @@ import {
   Employee,
   PurchaseOrder,
   PurchaseRequest,
+  RoleId,
   SectorId,
 } from '../../../types/domain';
 import { SharedDevicePinGate } from '../SharedDevicePinGate';
@@ -37,6 +38,7 @@ interface AppComprasProps {
   onIdentifiedSharedEmployee: (emp: Employee) => void;
   initialTab?: string;
   initialRecordId?: string;
+  effectiveRole?: RoleId;
 }
 
 type ComprasTab = 'solicitud' | 'verificacion' | 'aprobacion' | 'ordenes';
@@ -47,6 +49,7 @@ export const AppCompras: React.FC<AppComprasProps> = ({
   onIdentifiedSharedEmployee,
   initialTab,
   initialRecordId,
+  effectiveRole,
 }) => {
   const {
     state,
@@ -61,16 +64,17 @@ export const AppCompras: React.FC<AppComprasProps> = ({
     recordOrderGoodsReceipt,
   } = useStore();
 
-  const canVerify = activeRole === 'admin_vegen' || activeRole === 'deposito_rene';
-  const canApprove = activeRole === 'admin_vegen' || activeRole === 'gerencia_pablo';
-  const canOrder = activeRole === 'admin_vegen' || activeRole === 'deposito_rene';
+  const role = effectiveRole || activeRole;
+  const canVerify = role === 'admin_vegen' || role === 'deposito_rene';
+  const canApprove = role === 'admin_vegen' || role === 'gerencia_pablo';
+  const canOrder = role === 'admin_vegen' || role === 'deposito_rene';
 
   const resolveDefaultTab = (): ComprasTab => {
     if (initialTab === 'verificacion' && canVerify) return 'verificacion';
     if (initialTab === 'aprobacion' && canApprove) return 'aprobacion';
     if (initialTab === 'ordenes' && canOrder) return 'ordenes';
-    if (activeRole === 'deposito_rene') return 'verificacion';
-    if (activeRole === 'gerencia_pablo') return 'aprobacion';
+    if (role === 'deposito_rene') return 'verificacion';
+    if (role === 'gerencia_pablo') return 'aprobacion';
     return 'solicitud';
   };
 
@@ -326,7 +330,7 @@ export const AppCompras: React.FC<AppComprasProps> = ({
     <div className="px-4 py-4 space-y-4">
       {/* Role-aware stage navigation */}
       <div
-        className="grid gap-1 p-1 bg-slate-200/70 rounded-xl"
+        className="grid gap-1 p-1 bg-amber-50 border border-amber-200/80 rounded-xl"
         style={{ gridTemplateColumns: `repeat(${tabsList.length}, minmax(0, 1fr))` }}
       >
         {tabsList.map((t) => (
@@ -339,7 +343,7 @@ export const AppCompras: React.FC<AppComprasProps> = ({
               setBanner('');
             }}
             className={`min-h-[40px] px-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap truncate ${
-              tab === t.id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+              tab === t.id ? 'bg-amber-700 text-white shadow-xs' : 'text-amber-900/75'
             }`}
           >
             {t.label}

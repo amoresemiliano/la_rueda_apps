@@ -34,6 +34,23 @@ function loadPersistedState(): AppState {
     if (!parsed || !Array.isArray(parsed.employees) || !Array.isArray(parsed.products)) {
       return createInitialSeedState();
     }
+    // Non-destructive hydration for newly introduced demo persona (Johnny) & shifts
+    const seed = createInitialSeedState();
+    const hasJohnny = parsed.employees.some((e) => e.id === 'emp-johnny');
+    const missingShifts = seed.shiftAssignments.filter(
+      (sh) =>
+        ['sh-9', 'sh-10', 'sh-11', 'sh-12'].includes(sh.id) &&
+        !parsed.shiftAssignments.some((existing) => existing.id === sh.id)
+    );
+    if (!hasJohnny || missingShifts.length > 0) {
+      const johnny = seed.employees.find((e) => e.id === 'emp-johnny');
+      return {
+        ...parsed,
+        employees:
+          !hasJohnny && johnny ? [...parsed.employees, johnny] : parsed.employees,
+        shiftAssignments: [...parsed.shiftAssignments, ...missingShifts],
+      };
+    }
     return parsed;
   } catch {
     return createInitialSeedState();
@@ -130,6 +147,7 @@ interface StoreContextValue {
     employeeId: string;
     shiftAssignmentId: string;
     deviceContext: DeviceAccessMode;
+    eventSource?: string;
   }) => { ok: true; record: AttendanceRecord } | { ok: false; error: string };
   registerClockOut: (params: {
     employeeId: string;
@@ -415,6 +433,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     employeeId,
     shiftAssignmentId,
     deviceContext,
+    eventSource,
   }) => {
     const today = getTodayIso();
     const emp = state.employees.find((e) => e.id === employeeId);
@@ -445,9 +464,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       declaredEntryAt: nowIso,
       deviceContext,
       eventSource:
-        deviceContext === 'dispositivo_compartido'
+        eventSource ||
+        (deviceContext === 'dispositivo_compartido'
           ? 'App Fichaje — Dispositivo compartido (PIN demo)'
-          : 'App Fichaje — Dispositivo individual',
+          : 'App Fichaje — Dispositivo individual'),
       verifications: existing?.verifications || [],
       hasDiscrepancy: existing?.hasDiscrepancy || false,
     };

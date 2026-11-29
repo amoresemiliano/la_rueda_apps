@@ -16,6 +16,7 @@ import {
   DeepLinkTarget,
   DeviceAccessMode,
   Employee,
+  RoleId,
 } from '../../../types/domain';
 import { SharedDevicePinGate } from '../SharedDevicePinGate';
 
@@ -25,6 +26,7 @@ interface AppFichajeProps {
   onIdentifiedSharedEmployee: (emp: Employee) => void;
   onClearSharedEmployee: () => void;
   initialTab?: string;
+  effectiveRole?: RoleId;
   onNavigate: (target: DeepLinkTarget) => void;
 }
 
@@ -42,6 +44,7 @@ export const AppFichaje: React.FC<AppFichajeProps> = ({
   onIdentifiedSharedEmployee,
   onClearSharedEmployee,
   initialTab,
+  effectiveRole,
   onNavigate,
 }) => {
   const {
@@ -53,12 +56,13 @@ export const AppFichaje: React.FC<AppFichajeProps> = ({
     recordSupervisorAttendanceVerification,
   } = useStore();
 
+  const role = effectiveRole || activeRole;
   const canSupervise =
-    activeRole === 'admin_vegen' ||
-    activeRole === 'supervisor_sector' ||
-    activeRole === 'deposito_rene' ||
-    activeRole === 'gerencia_pablo' ||
-    activeRole === 'rrhh_ramiro';
+    role === 'admin_vegen' ||
+    role === 'supervisor_sector' ||
+    role === 'deposito_rene' ||
+    role === 'gerencia_pablo' ||
+    role === 'rrhh_ramiro';
 
   const [tab, setTab] = useState<'fichar' | 'supervision'>(
     initialTab === 'supervision' && canSupervise ? 'supervision' : 'fichar'
@@ -199,7 +203,7 @@ export const AppFichaje: React.FC<AppFichajeProps> = ({
   return (
     <div className="px-4 py-4 space-y-4">
       {canSupervise && (
-        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-200/70 rounded-xl">
+        <div className="grid grid-cols-2 gap-1 p-1 bg-emerald-50 border border-emerald-200/80 rounded-xl">
           <button
             type="button"
             onClick={() => {
@@ -207,7 +211,7 @@ export const AppFichaje: React.FC<AppFichajeProps> = ({
               setFeedback(null);
             }}
             className={`min-h-[42px] rounded-lg text-xs font-semibold transition-colors ${
-              tab === 'fichar' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+              tab === 'fichar' ? 'bg-emerald-700 text-white shadow-xs' : 'text-emerald-900/75'
             }`}
           >
             Registro de turno
@@ -219,7 +223,7 @@ export const AppFichaje: React.FC<AppFichajeProps> = ({
               setFeedback(null);
             }}
             className={`min-h-[42px] rounded-lg text-xs font-semibold transition-colors ${
-              tab === 'supervision' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+              tab === 'supervision' ? 'bg-emerald-700 text-white shadow-xs' : 'text-emerald-900/75'
             }`}
           >
             Supervisión ({scheduledTodayList.length})

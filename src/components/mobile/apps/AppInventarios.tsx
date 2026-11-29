@@ -8,9 +8,13 @@ import {
   Search,
 } from 'lucide-react';
 import { useStore } from '../../../data/store';
-import { Product } from '../../../types/domain';
+import { Product, RoleId } from '../../../types/domain';
 
-export const AppInventarios: React.FC = () => {
+interface AppInventariosProps {
+  effectiveRole?: RoleId;
+}
+
+export const AppInventarios: React.FC<AppInventariosProps> = ({ effectiveRole }) => {
   const { state, activeRole, recordPhysicalCount, reconcileInventoryCount } = useStore();
   const [tab, setTab] = useState<'conteo' | 'conciliacion' | 'historial'>('conteo');
   const [locationId, setLocationId] = useState<string>('todas');
@@ -22,10 +26,11 @@ export const AppInventarios: React.FC = () => {
   const [banner, setBanner] = useState('');
   const [error, setError] = useState('');
 
+  const role = effectiveRole || activeRole;
   const canReconcile =
-    activeRole === 'admin_vegen' ||
-    activeRole === 'deposito_rene' ||
-    activeRole === 'gerencia_pablo';
+    role === 'admin_vegen' ||
+    role === 'deposito_rene' ||
+    role === 'gerencia_pablo';
 
   const categories = useMemo(
     () => Array.from(new Set(state.products.map((p) => p.category))),
@@ -85,7 +90,7 @@ export const AppInventarios: React.FC = () => {
 
   return (
     <div className="px-4 py-4 space-y-4">
-      <div className="grid grid-cols-3 gap-1 p-1 bg-slate-200/70 rounded-xl">
+      <div className="grid grid-cols-3 gap-1 p-1 bg-blue-50 border border-blue-200/80 rounded-xl">
         <button
           type="button"
           onClick={() => {
@@ -93,7 +98,7 @@ export const AppInventarios: React.FC = () => {
             setBanner('');
           }}
           className={`min-h-[40px] rounded-lg text-[11px] font-semibold transition-colors ${
-            tab === 'conteo' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+            tab === 'conteo' ? 'bg-blue-700 text-white shadow-xs' : 'text-blue-900/75'
           }`}
         >
           Conteo físico
@@ -105,7 +110,7 @@ export const AppInventarios: React.FC = () => {
             setBanner('');
           }}
           className={`min-h-[40px] rounded-lg text-[11px] font-semibold transition-colors ${
-            tab === 'conciliacion' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+            tab === 'conciliacion' ? 'bg-blue-700 text-white shadow-xs' : 'text-blue-900/75'
           }`}
         >
           Desvíos ({pendingCounts.length})
@@ -117,7 +122,7 @@ export const AppInventarios: React.FC = () => {
             setBanner('');
           }}
           className={`min-h-[40px] rounded-lg text-[11px] font-semibold transition-colors ${
-            tab === 'historial' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+            tab === 'historial' ? 'bg-blue-700 text-white shadow-xs' : 'text-blue-900/75'
           }`}
         >
           Historial

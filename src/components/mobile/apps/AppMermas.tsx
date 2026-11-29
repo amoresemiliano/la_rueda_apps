@@ -164,9 +164,9 @@ export const AppMermas: React.FC<AppMermasProps> = ({
               setError('');
               setSuccessMsg('');
             }}
-            className="w-full text-left bg-white border border-slate-200 hover:border-emerald-600 rounded-2xl p-4 flex items-start gap-3.5 transition-colors"
+            className="w-full text-left bg-white border border-slate-200 hover:border-orange-600 rounded-2xl p-4 flex items-start gap-3.5 transition-colors"
           >
-            <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 inline-flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-orange-50 text-orange-700 inline-flex items-center justify-center shrink-0">
               <Scale className="w-5 h-5" />
             </div>
             <div>

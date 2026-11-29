@@ -132,12 +132,12 @@ export const AppDotacion: React.FC<AppDotacionProps> = ({ preselectedEmployeeId 
   return (
     <div className="px-4 py-4 space-y-4">
       {/* Segmented control */}
-      <div className="grid grid-cols-2 gap-1 p-1 bg-slate-200/70 rounded-xl">
+      <div className="grid grid-cols-2 gap-1 p-1 bg-indigo-50 border border-indigo-100 rounded-xl">
         <button
           type="button"
           onClick={() => setTab('asignar')}
           className={`min-h-[42px] rounded-lg text-xs font-semibold transition-colors ${
-            tab === 'asignar' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+            tab === 'asignar' ? 'bg-indigo-700 text-white shadow-xs' : 'text-indigo-900/70'
           }`}
         >
           Programar turno
@@ -146,7 +146,7 @@ export const AppDotacion: React.FC<AppDotacionProps> = ({ preselectedEmployeeId 
           type="button"
           onClick={() => setTab('semana')}
           className={`min-h-[42px] rounded-lg text-xs font-semibold transition-colors ${
-            tab === 'semana' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+            tab === 'semana' ? 'bg-indigo-700 text-white shadow-xs' : 'text-indigo-900/70'
           }`}
         >
           Vista semanal ({state.shiftAssignments.filter((s) => s.active).length})
@@ -285,8 +285,8 @@ export const AppDotacion: React.FC<AppDotacionProps> = ({ preselectedEmployeeId 
                       key={day}
                       className={`min-h-[44px] rounded-xl border flex flex-col items-center justify-center cursor-pointer text-[11px] font-semibold transition-colors select-none ${
                         checked
-                          ? 'bg-emerald-700 border-emerald-700 text-white'
-                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                          ? 'bg-indigo-700 border-indigo-700 text-white'
+                          : 'bg-white border-slate-200 text-slate-600 hover:bg-indigo-50/60'
                       }`}
                     >
                       <input

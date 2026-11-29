@@ -272,19 +272,19 @@ export const AppAltaPersonal: React.FC<AppAltaPersonalProps> = ({ onNavigate }) 
   return (
     <div className="px-4 py-4 space-y-4">
       {/* Step indicator */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3">
-        <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
-          <span className="font-semibold text-slate-900">
+      <div className="bg-teal-50/60 border border-teal-200/80 rounded-xl p-3">
+        <div className="flex items-center justify-between text-xs text-teal-900 mb-2">
+          <span className="font-semibold">
             Paso {step} de 4 — {stepsMeta[step - 1].label}
           </span>
-          <span className="font-mono tabular-nums">{step * 25}%</span>
+          <span className="font-mono tabular-nums text-teal-700 font-semibold">{step * 25}%</span>
         </div>
         <div className="grid grid-cols-4 gap-1.5">
           {stepsMeta.map((st) => (
             <div
               key={st.num}
               className={`h-1.5 rounded-full transition-colors ${
-                st.num <= step ? 'bg-emerald-600' : 'bg-slate-200'
+                st.num <= step ? 'bg-teal-700' : 'bg-teal-200/70'
               }`}
             />
           ))}
