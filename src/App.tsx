@@ -53,9 +53,20 @@ const MODULE_TITLES: Record<HubModuleId, string> = {
   configuracion: 'Configuración',
 };
 
+const MOBILE_APP_TITLES: Record<MobileAppId, string> = {
+  alta_personal: 'Alta de personal',
+  dotacion: 'Planificación de dotación',
+  fichaje: 'Registro de turno',
+  checklists: 'Procedimientos',
+  compras: 'Solicitudes de compra',
+  inventarios: 'Stock e inventarios',
+  mermas: 'Mermas y desperdicios',
+};
+
 const HubShell: React.FC = () => {
   const { state, activeUser, activeRole } = useStore();
-  const [activeModule, setActiveModule] = useState<HubModuleId>('inicio');
+  const [activeModule, setActiveModule] = useState<HubModuleId>('app_gestion');
+  const [returnModule, setReturnModule] = useState<HubModuleId>('inicio');
   const [activeMobileApp, setActiveMobileApp] = useState<MobileAppId | null>(null);
   const [deepLinkContext, setDeepLinkContext] = useState<DeepLinkTarget | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -70,6 +81,9 @@ const HubShell: React.FC = () => {
   const handleNavigate = (target: DeepLinkTarget) => {
     setDeepLinkContext(target);
     if (target.app) {
+      if (activeModule !== 'galeria_7_apps') {
+        setReturnModule(activeModule);
+      }
       setActiveModule('galeria_7_apps');
       setActiveMobileApp(target.app);
     } else if (target.hubModule) {
@@ -79,6 +93,13 @@ const HubShell: React.FC = () => {
       setActiveMobileApp(null);
     }
     setMobileMenuOpen(false);
+  };
+
+  const handleReturnFromFocusedApp = () => {
+    const dest = returnModule === 'galeria_7_apps' ? 'inicio' : returnModule;
+    setActiveModule(dest);
+    setActiveMobileApp(null);
+    setDeepLinkContext(null);
   };
 
   const handleSelectSidebar = (modId: HubModuleId) => {
@@ -177,7 +198,9 @@ const HubShell: React.FC = () => {
               <span className="text-slate-400 hidden sm:inline whitespace-nowrap">La Rueda 1975</span>
               <span className="text-slate-300 hidden sm:inline" aria-hidden="true">/</span>
               <span className="font-semibold text-slate-900 truncate">
-                {MODULE_TITLES[activeModule]}
+                {activeModule === 'galeria_7_apps' && activeMobileApp
+                  ? MOBILE_APP_TITLES[activeMobileApp]
+                  : MODULE_TITLES[activeModule]}
               </span>
             </div>
           </div>
@@ -213,6 +236,8 @@ const HubShell: React.FC = () => {
               deepLinkContext={deepLinkContext}
               onOpenApp={handleOpenApp}
               onNavigate={handleNavigate}
+              onBack={handleReturnFromFocusedApp}
+              returnLabel={MODULE_TITLES[returnModule]}
             />
           )}
           {activeModule === 'organizacion' && (

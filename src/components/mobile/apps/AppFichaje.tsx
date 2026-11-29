@@ -9,7 +9,11 @@ import {
   ShieldCheck,
   UserX,
 } from 'lucide-react';
-import { getTodayIso } from '../../../data/seedData';
+import {
+  formatShiftWeekdays,
+  getTodayIso,
+  WEEKDAY_LABELS,
+} from '../../../data/seedData';
 import { useStore } from '../../../data/store';
 import {
   AttendanceStatus,
@@ -258,15 +262,23 @@ export const AppFichaje: React.FC<AppFichajeProps> = ({
 
               <div className="border-t border-slate-100 pt-3">
                 {employeeShift ? (
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <div className="text-xs text-slate-500">Turno programado</div>
-                      <div className="text-base font-bold font-mono tabular-nums text-slate-900 mt-0.5">
-                        {employeeShift.startTime} – {employeeShift.endTime}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <div className="text-xs text-slate-500">
+                        {employeeShift.weekdays.includes(todayWeekday)
+                          ? `Turno de hoy (${WEEKDAY_LABELS[todayWeekday].full})`
+                          : 'Turno habitual asignado'}
+                      </div>
+                      <div className="text-base font-bold font-mono tabular-nums text-slate-900">
+                        {employeeShift.startTime}–{employeeShift.endTime}
+                        {employeeShift.isOvernight ? ' (nocturno)' : ''}
+                      </div>
+                      <div className="text-xs font-medium text-slate-700">
+                        {formatShiftWeekdays(employeeShift.weekdays)}
                       </div>
                       <div className="text-[11px] text-slate-500">{employeeShift.label}</div>
                     </div>
-                    <Clock className="w-6 h-6 text-slate-400 shrink-0" />
+                    <Clock className="w-6 h-6 text-slate-400 shrink-0 mt-0.5" />
                   </div>
                 ) : (
                   <div className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3">
@@ -507,9 +519,12 @@ export const AppFichaje: React.FC<AppFichajeProps> = ({
                       </div>
                       <div className="text-xs text-slate-500">
                         {sec?.shortName} · {shift.position} ·{' '}
-                        <span className="font-mono tabular-nums">
+                        <span className="font-mono tabular-nums text-slate-700">
                           {shift.startTime}–{shift.endTime}
                         </span>
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {formatShiftWeekdays(shift.weekdays)}
                       </div>
                     </div>
                     <span className={`text-[11px] font-semibold shrink-0 ${meta.color}`}>

@@ -13,7 +13,11 @@ import {
   ShoppingBag,
   UserPlus,
 } from 'lucide-react';
-import { getTodayIso } from '../../data/seedData';
+import {
+  formatShiftWeekdays,
+  getTodayIso,
+  WEEKDAY_LABELS,
+} from '../../data/seedData';
 import { APP_PERMISSIONS, useStore } from '../../data/store';
 import {
   DeepLinkTarget,
@@ -54,37 +58,37 @@ const LA_RUEDA_BG_SRC = '/assets/aistudio/La-Rueda-1975-11-29-2026_04_52_PM_d87f
 const DEMO_IDENTITIES: DemoIdentityOption[] = [
   {
     employeeId: 'emp-admin',
-    dropdownLabel: 'Admin VEGEN',
-    roleTitle: 'Admin VEGEN',
+    dropdownLabel: 'Admin VEGEN — Administrador',
+    roleTitle: 'Administrador',
   },
   {
     employeeId: 'emp-pablo',
-    dropdownLabel: 'Pablo — Gerente general',
+    dropdownLabel: 'Pablo Echeverría — Gerente general',
     roleTitle: 'Gerente general',
   },
   {
     employeeId: 'emp-ramiro',
-    dropdownLabel: 'Ramiro — Responsable de RRHH',
+    dropdownLabel: 'Ramiro Quiroga — Responsable de RRHH',
     roleTitle: 'Responsable de RRHH',
   },
   {
     employeeId: 'emp-raquel',
-    dropdownLabel: 'Raquel — Coordinadora de dotación',
+    dropdownLabel: 'Raquel Benítez — Coordinadora de dotación',
     roleTitle: 'Coordinadora de dotación',
   },
   {
     employeeId: 'emp-rene',
-    dropdownLabel: 'René — Compras y depósito',
-    roleTitle: 'Compras y depósito',
+    dropdownLabel: 'René Alarcón — Encargado de depósito',
+    roleTitle: 'Encargado de depósito',
   },
   {
     employeeId: 'emp-johnny',
-    dropdownLabel: 'Johnny — Supervisor de salón',
+    dropdownLabel: 'Johnny Salgado — Supervisor de salón',
     roleTitle: 'Supervisor de salón',
   },
   {
     employeeId: 'emp-lucia',
-    dropdownLabel: 'Lucía — Ayudante de cocina',
+    dropdownLabel: 'Lucía Fernández — Ayudante de cocina',
     roleTitle: 'Ayudante de cocina',
   },
 ];
@@ -208,6 +212,11 @@ export const RoleBasedMobileAccess: React.FC<RoleBasedMobileAccessProps> = ({ on
   const [pinError, setPinError] = useState('');
   const [identifiedEmpId, setIdentifiedEmpId] = useState<string | null>(null);
   const [activeToolId, setActiveToolId] = useState<MobileAppId | null>(null);
+  const [activeToolContext, setActiveToolContext] = useState<{
+    mobileTab?: string;
+    recordId?: string;
+    employeeId?: string;
+  } | null>(null);
   const [transientFeedback, setTransientFeedback] = useState<string | null>(null);
   const [logoFailed, setLogoFailed] = useState(false);
   const [bgFailed, setBgFailed] = useState(false);
@@ -241,10 +250,19 @@ export const RoleBasedMobileAccess: React.FC<RoleBasedMobileAccessProps> = ({ on
     );
   };
 
+  const employeeActiveShifts = useMemo(() => {
+    if (!identifiedEmployee) return [];
+    return state.shiftAssignments.filter(
+      (s) => s.active && s.employeeId === identifiedEmployee.id
+    );
+  }, [identifiedEmployee, state.shiftAssignments]);
+
   const currentShift = useMemo(
     () => (identifiedEmployee ? findShiftForEmployee(identifiedEmployee.id) : undefined),
     [identifiedEmployee, state.shiftAssignments, todayWeekday]
   );
+
+  const shiftAppliesToday = Boolean(currentShift && currentShift.weekdays.includes(todayWeekday));
 
   const todayAttendance = useMemo(() => {
     if (!identifiedEmployee) return undefined;
@@ -338,9 +356,28 @@ export const RoleBasedMobileAccess: React.FC<RoleBasedMobileAccessProps> = ({ on
   const handleLogout = () => {
     setIdentifiedEmpId(null);
     setActiveToolId(null);
+    setActiveToolContext(null);
     setPin('');
     setPinError('');
     setTransientFeedback(null);
+  };
+
+  // Keep operational tool navigation strictly INSIDE the unified App session (never jump out to Pantallas)
+  const handleInternalNavigate = (target: DeepLinkTarget) => {
+    if (target.app && identifiedEmployee) {
+      if (APP_PERMISSIONS[target.app].includes(identifiedEmployee.roleId)) {
+        setActiveToolId(target.app);
+        setActiveToolContext({
+          mobileTab: target.mobileTab,
+          recordId: target.recordId,
+          employeeId: target.employeeId,
+        });
+      }
+      return;
+    }
+    if (target.hubModule) {
+      onNavigate(target);
+    }
   };
 
   const handleIdentify = (enteredPin: string) => {
@@ -371,6 +408,7 @@ export const RoleBasedMobileAccess: React.FC<RoleBasedMobileAccessProps> = ({ on
 
     setIdentifiedEmpId(targetEmp.id);
     setActiveToolId(null);
+    setActiveToolContext(null);
     setPin('');
 
     // Silent duplicate prevention: clock in only on first valid access for an active shift
@@ -416,48 +454,61 @@ export const RoleBasedMobileAccess: React.FC<RoleBasedMobileAccessProps> = ({ on
   const renderActiveTool = () => {
     if (!activeToolId || !identifiedEmployee) return null;
     const toolRole = identifiedEmployee.roleId;
+    const ctxKey = `${activeToolId}-${activeToolContext?.mobileTab || ''}-${activeToolContext?.recordId || ''}-${activeToolContext?.employeeId || ''}`;
 
     switch (activeToolId) {
       case 'alta_personal':
-        return <AppAltaPersonal onNavigate={onNavigate} />;
+        return <AppAltaPersonal key={ctxKey} onNavigate={handleInternalNavigate} />;
       case 'dotacion':
-        return <AppDotacion />;
+        return (
+          <AppDotacion
+            key={ctxKey}
+            preselectedEmployeeId={activeToolContext?.employeeId}
+          />
+        );
       case 'fichaje':
         return (
           <AppFichaje
+            key={ctxKey}
             accessMode="dispositivo_compartido"
             sharedEmployee={identifiedEmployee}
             onIdentifiedSharedEmployee={(emp) => setIdentifiedEmpId(emp.id)}
             onClearSharedEmployee={handleLogout}
-            initialTab={activeToolMeta?.defaultTabByRole?.(toolRole)}
+            initialTab={activeToolContext?.mobileTab || activeToolMeta?.defaultTabByRole?.(toolRole)}
             effectiveRole={toolRole}
-            onNavigate={onNavigate}
+            onNavigate={handleInternalNavigate}
           />
         );
       case 'checklists':
         return (
           <AppChecklists
+            key={ctxKey}
             accessMode="dispositivo_compartido"
             sharedEmployee={identifiedEmployee}
             onIdentifiedSharedEmployee={(emp) => setIdentifiedEmpId(emp.id)}
+            initialTab={activeToolContext?.mobileTab}
+            initialRecordId={activeToolContext?.recordId}
             effectiveRole={toolRole}
           />
         );
       case 'compras':
         return (
           <AppCompras
+            key={ctxKey}
             accessMode="dispositivo_compartido"
             sharedEmployee={identifiedEmployee}
             onIdentifiedSharedEmployee={(emp) => setIdentifiedEmpId(emp.id)}
-            initialTab={activeToolMeta?.defaultTabByRole?.(toolRole)}
+            initialTab={activeToolContext?.mobileTab || activeToolMeta?.defaultTabByRole?.(toolRole)}
+            initialRecordId={activeToolContext?.recordId}
             effectiveRole={toolRole}
           />
         );
       case 'inventarios':
-        return <AppInventarios effectiveRole={toolRole} />;
+        return <AppInventarios key={ctxKey} effectiveRole={toolRole} />;
       case 'mermas':
         return (
           <AppMermas
+            key={ctxKey}
             accessMode="dispositivo_compartido"
             sharedEmployee={identifiedEmployee}
             onIdentifiedSharedEmployee={(emp) => setIdentifiedEmpId(emp.id)}
@@ -600,7 +651,10 @@ export const RoleBasedMobileAccess: React.FC<RoleBasedMobileAccessProps> = ({ on
                     <header className="bg-[#FFFDF9] border-b border-[#E7D8C5] px-3 py-2.5 flex items-center justify-between gap-2 shrink-0">
                       <button
                         type="button"
-                        onClick={() => setActiveToolId(null)}
+                        onClick={() => {
+                          setActiveToolId(null);
+                          setActiveToolContext(null);
+                        }}
                         className="min-h-[40px] px-2 -ml-1 rounded-lg text-xs font-semibold text-[#27170F] hover:bg-[#F7F0E6] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                       >
                         <ArrowLeft className="w-4 h-4 text-[#AD7548]" />
@@ -663,8 +717,39 @@ export const RoleBasedMobileAccess: React.FC<RoleBasedMobileAccessProps> = ({ on
                             {activeSector?.name}
                           </div>
                           {currentShift && (
-                            <div className="text-xs text-[#5A4030] pt-1 font-mono tabular-nums">
-                              Horario asignado: {currentShift.startTime}–{currentShift.endTime}
+                            <div className="pt-1.5 space-y-0.5 text-xs text-[#5A4030]">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[#7A5842]">
+                                  Hoy ({WEEKDAY_LABELS[todayWeekday].full})
+                                </span>
+                                <span className="font-mono font-semibold text-[#27170F] tabular-nums">
+                                  {shiftAppliesToday
+                                    ? `${currentShift.startTime}–${currentShift.endTime}${
+                                        currentShift.isOvernight ? ' (noct.)' : ''
+                                      }`
+                                    : 'Franco / sin turno'}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-[#6B4F3B] leading-snug">
+                                Turno habitual: {formatShiftWeekdays(currentShift.weekdays)} ·{' '}
+                                <span className="font-mono tabular-nums">
+                                  {currentShift.startTime}–{currentShift.endTime}
+                                </span>
+                              </div>
+                              {employeeActiveShifts.length > 1 &&
+                                employeeActiveShifts
+                                  .filter((s) => s.id !== currentShift.id)
+                                  .map((extraShift) => (
+                                    <div
+                                      key={extraShift.id}
+                                      className="text-[11px] text-[#7A5842] leading-snug"
+                                    >
+                                      Adicional: {formatShiftWeekdays(extraShift.weekdays)} ·{' '}
+                                      <span className="font-mono tabular-nums">
+                                        {extraShift.startTime}–{extraShift.endTime}
+                                      </span>
+                                    </div>
+                                  ))}
                             </div>
                           )}
                         </div>
@@ -732,7 +817,10 @@ export const RoleBasedMobileAccess: React.FC<RoleBasedMobileAccessProps> = ({ on
                               <button
                                 key={tool.id}
                                 type="button"
-                                onClick={() => setActiveToolId(tool.id)}
+                                onClick={() => {
+                                  setActiveToolContext(null);
+                                  setActiveToolId(tool.id);
+                                }}
                                 className="w-full min-h-[62px] text-left bg-[#FFFDF9] border border-[#E7D8C5] hover:border-[#AD7548] hover:bg-white rounded-2xl px-3.5 py-3 flex items-center justify-between gap-3 transition-colors"
                               >
                                 <div className="flex items-center gap-3 min-w-0">

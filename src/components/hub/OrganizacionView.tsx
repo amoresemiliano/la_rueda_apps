@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { BarChart3, CalendarClock, ClipboardCheck, Smartphone, Users } from 'lucide-react';
-import { WEEKDAY_LABELS } from '../../data/seedData';
+import { formatShiftWeekdays } from '../../data/seedData';
 import { useStore } from '../../data/store';
 import { DeepLinkTarget, SectorId } from '../../types/domain';
 
@@ -277,8 +277,8 @@ export const OrganizacionView: React.FC<OrganizacionViewProps> = ({
                           {sh.isOvernight ? ' (nocturno)' : ''}
                         </button>
                       </td>
-                      <td className="py-3 px-4 text-slate-600">
-                        {sh.weekdays.map((d) => WEEKDAY_LABELS[d].short).join(', ')}
+                      <td className="py-3 px-4 text-slate-700 font-medium">
+                        {formatShiftWeekdays(sh.weekdays)}
                       </td>
                       <td className="py-3 px-4 text-slate-600">
                         {sh.assignmentType.replace(/_/g, ' ')} · desde {sh.effectiveStartDate}

@@ -51,6 +51,41 @@ export const WEEKDAY_LABELS: Record<number, { short: string; full: string }> = {
   0: { short: 'Dom', full: 'Domingo' },
 };
 
+const WEEKDAY_SEQUENCE = [1, 2, 3, 4, 5, 6, 0] as const;
+
+export function formatShiftWeekdays(weekdays: number[]): string {
+  const ordered = WEEKDAY_SEQUENCE.filter((d) => weekdays.includes(d));
+  if (ordered.length === 0) return 'Sin días asignados';
+  if (ordered.length === 7) return 'Lunes a domingo';
+  if (ordered.length === 1) return WEEKDAY_LABELS[ordered[0]].full;
+
+  const indices = ordered.map((d) => WEEKDAY_SEQUENCE.indexOf(d));
+  const isContiguous = indices.every((idx, i) => i === 0 || idx === indices[i - 1] + 1);
+
+  if (isContiguous && ordered.length >= 3) {
+    const first = WEEKDAY_LABELS[ordered[0]].full;
+    const last = WEEKDAY_LABELS[ordered[ordered.length - 1]].full.toLowerCase();
+    return `${first} a ${last}`;
+  }
+
+  const names = ordered.map((d, i) =>
+    i === 0 ? WEEKDAY_LABELS[d].full : WEEKDAY_LABELS[d].full.toLowerCase()
+  );
+  if (names.length === 2) return `${names[0]} y ${names[1]}`;
+  return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+}
+
+export function formatShiftSchedule(shift: {
+  weekdays: number[];
+  startTime: string;
+  endTime: string;
+  isOvernight?: boolean;
+}): string {
+  const days = formatShiftWeekdays(shift.weekdays);
+  const timeRange = `${shift.startTime}–${shift.endTime}${shift.isOvernight ? ' (nocturno)' : ''}`;
+  return `${days} · ${timeRange}`;
+}
+
 export function createInitialSeedState(): AppState {
   const today = getTodayIso();
   const yesterday = getYesterdayIso();

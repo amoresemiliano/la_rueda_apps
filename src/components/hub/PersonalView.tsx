@@ -1,6 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { BarChart3, Clock, Search, UserPlus } from 'lucide-react';
-import { CONTRACT_LABELS, EMPLOYMENT_STATUS_LABELS } from '../../data/seedData';
+import {
+  CONTRACT_LABELS,
+  EMPLOYMENT_STATUS_LABELS,
+  formatShiftSchedule,
+} from '../../data/seedData';
 import { useStore } from '../../data/store';
 import { DeepLinkTarget, SectorId } from '../../types/domain';
 
@@ -237,6 +241,45 @@ export const PersonalView: React.FC<PersonalViewProps> = ({
                   <dd className="text-slate-800">{selectedEmployee.createdBy}</dd>
                 </div>
               </dl>
+
+              <div className="pt-3 border-t border-slate-100 space-y-2">
+                <div className="text-xs font-semibold text-slate-700">
+                  Días y horarios asignados
+                </div>
+                {(() => {
+                  const empShifts = state.shiftAssignments.filter(
+                    (sh) => sh.active && sh.employeeId === selectedEmployee.id
+                  );
+                  if (empShifts.length === 0) {
+                    return (
+                      <div className="text-xs text-slate-500">
+                        Sin turnos activos en Dotación.
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="space-y-1.5">
+                      {empShifts.map((sh) => {
+                        const sec = state.sectors.find((s) => s.id === sh.sectorId);
+                        return (
+                          <div
+                            key={sh.id}
+                            className="rounded-lg bg-slate-50 border border-slate-100 px-3 py-2 text-xs space-y-0.5"
+                          >
+                            <div className="font-semibold text-slate-900">
+                              {formatShiftSchedule(sh)}
+                            </div>
+                            <div className="text-[11px] text-slate-500">
+                              {sec?.shortName} · {sh.position} · desde {sh.effectiveStartDate}
+                              {sh.effectiveEndDate ? ` hasta ${sh.effectiveEndDate}` : ''}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+              </div>
 
               <div className="pt-2 border-t border-slate-100">
                 <button

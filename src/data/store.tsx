@@ -26,6 +26,36 @@ import { createInitialSeedState, getTodayIso } from './seedData';
 
 const STORAGE_KEY = 'larueda1975_hub_state_v1';
 
+function deduplicateActiveShifts(shifts: ShiftAssignment[]): ShiftAssignment[] {
+  const active = shifts.filter((s) => s.active);
+  const inactive = shifts.filter((s) => !s.active);
+
+  // Prefer canonical seed shifts (sh-1..sh-12) and broader weekday schedules when removing exact/redundant duplicates
+  const sortedActive = [...active].sort((a, b) => {
+    const aIsSeed = /^sh-\d+$/.test(a.id) ? 0 : 1;
+    const bIsSeed = /^sh-\d+$/.test(b.id) ? 0 : 1;
+    if (aIsSeed !== bIsSeed) return aIsSeed - bIsSeed;
+    return b.weekdays.length - a.weekdays.length;
+  });
+
+  const keptActive: ShiftAssignment[] = [];
+  for (const candidate of sortedActive) {
+    const isRedundant = keptActive.some(
+      (existing) =>
+        existing.employeeId === candidate.employeeId &&
+        existing.sectorId === candidate.sectorId &&
+        existing.startTime === candidate.startTime &&
+        existing.endTime === candidate.endTime &&
+        candidate.weekdays.every((d) => existing.weekdays.includes(d))
+    );
+    if (!isRedundant) {
+      keptActive.push(candidate);
+    }
+  }
+
+  return [...keptActive, ...inactive];
+}
+
 function loadPersistedState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -42,16 +72,16 @@ function loadPersistedState(): AppState {
         ['sh-9', 'sh-10', 'sh-11', 'sh-12'].includes(sh.id) &&
         !parsed.shiftAssignments.some((existing) => existing.id === sh.id)
     );
-    if (!hasJohnny || missingShifts.length > 0) {
-      const johnny = seed.employees.find((e) => e.id === 'emp-johnny');
-      return {
-        ...parsed,
-        employees:
-          !hasJohnny && johnny ? [...parsed.employees, johnny] : parsed.employees,
-        shiftAssignments: [...parsed.shiftAssignments, ...missingShifts],
-      };
-    }
-    return parsed;
+    const mergedShifts = deduplicateActiveShifts([
+      ...parsed.shiftAssignments,
+      ...missingShifts,
+    ]);
+    const johnny = seed.employees.find((e) => e.id === 'emp-johnny');
+    return {
+      ...parsed,
+      employees: !hasJohnny && johnny ? [...parsed.employees, johnny] : parsed.employees,
+      shiftAssignments: mergedShifts,
+    };
   } catch {
     return createInitialSeedState();
   }
@@ -363,11 +393,27 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const createShiftAssignment: StoreContextValue['createShiftAssignment'] = (input) => {
-    if (!input.employeeId || !input.startTime || !input.endTime || input.weekdays.length === 0) {
+    const uniqueWeekdays = Array.from(new Set(input.weekdays)).sort((a, b) => a - b);
+    if (!input.employeeId || !input.startTime || !input.endTime || uniqueWeekdays.length === 0) {
       return { ok: false, error: 'Completá empleado, horarios y al menos un día de la semana.' };
     }
     const emp = state.employees.find((e) => e.id === input.employeeId);
     if (!emp) return { ok: false, error: 'Empleado no encontrado.' };
+
+    const duplicateShift = state.shiftAssignments.find(
+      (s) =>
+        s.active &&
+        s.employeeId === input.employeeId &&
+        s.startTime === input.startTime &&
+        s.endTime === input.endTime &&
+        s.weekdays.some((d) => uniqueWeekdays.includes(d))
+    );
+    if (duplicateShift) {
+      return {
+        ok: false,
+        error: `${emp.firstName} ${emp.lastName} ya tiene un turno vigente de ${input.startTime}–${input.endTime} en al menos uno de esos días. Pausá el turno anterior o elegí otro horario o días.`,
+      };
+    }
 
     const isOvernight = input.endTime <= input.startTime;
     const shift: ShiftAssignment = {
@@ -378,7 +424,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       startTime: input.startTime,
       endTime: input.endTime,
       isOvernight,
-      weekdays: [...input.weekdays].sort((a, b) => a - b),
+      weekdays: uniqueWeekdays,
       effectiveStartDate: input.effectiveStartDate,
       effectiveEndDate: input.effectiveEndDate || undefined,
       assignmentType: input.assignmentType,
