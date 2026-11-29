@@ -6,11 +6,11 @@ import { MobileAppId, RoleId } from '../../types/domain';
 
 const APP_NAMES: Record<MobileAppId, string> = {
   alta_personal: 'Alta de personal',
-  dotacion: 'Dotación',
-  fichaje: 'Fichaje',
-  checklists: 'Checklists',
-  compras: 'Compras',
-  inventarios: 'Inventarios',
+  dotacion: 'Planificación de dotación',
+  fichaje: 'Registro de turno',
+  checklists: 'Procedimientos',
+  compras: 'Solicitudes de compra',
+  inventarios: 'Stock e inventarios',
   mermas: 'Mermas y desperdicios',
 };
 
@@ -41,7 +41,7 @@ export const ConfiguracionView: React.FC = () => {
           Configuración y roles
         </h1>
         <p className="text-sm text-slate-600 mt-1">
-          Control de permisos por rol sobre las siete Apps Operativas y persistencia local de demostración.
+          Control de permisos por rol sobre la App, sus siete pantallas operativas y persistencia local de demostración.
         </p>
       </div>
 
@@ -49,10 +49,10 @@ export const ConfiguracionView: React.FC = () => {
       <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
         <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
           <UserCheck className="w-4 h-4 text-emerald-700" />
-          Perfil activo para evaluación demo
+          Perfiles organizacionales (9 perfiles demo)
         </div>
         <p className="text-xs text-slate-600 max-w-2xl">
-          Seleccioná un usuario sintético para verificar cómo la matriz de permisos adapta la disponibilidad de cada módulo y app móvil.
+          Seleccioná un perfil sintético para verificar cómo la matriz de permisos adapta la disponibilidad de cada módulo y pantalla de la App.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {state.employees.slice(0, 9).map((emp) => {
@@ -85,14 +85,14 @@ export const ConfiguracionView: React.FC = () => {
         <div className="px-5 py-4 border-b border-slate-200 flex items-center gap-2">
           <Shield className="w-4 h-4 text-slate-700" />
           <h2 className="text-sm font-bold text-slate-900">
-            Matriz de permisos — Apps Operativas
+            Matriz de permisos — Pantallas de la App
           </h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
               <tr>
-                <th className="py-2.5 px-4 font-semibold">App Operativa</th>
+                <th className="py-2.5 px-4 font-semibold">Pantalla operativa</th>
                 {ALL_ROLES.map((r) => (
                   <th key={r} className="py-2.5 px-3 font-semibold text-center whitespace-nowrap">
                     {ROLE_LABELS[r].split(' ')[0]}

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { CalendarClock, ClipboardCheck, Smartphone, Users } from 'lucide-react';
+import { BarChart3, CalendarClock, ClipboardCheck, Smartphone, Users } from 'lucide-react';
 import { WEEKDAY_LABELS } from '../../data/seedData';
 import { useStore } from '../../data/store';
-import { DeepLinkTarget } from '../../types/domain';
+import { DeepLinkTarget, SectorId } from '../../types/domain';
 
 interface OrganizacionViewProps {
   initialTab?: string;
@@ -17,6 +17,22 @@ export const OrganizacionView: React.FC<OrganizacionViewProps> = ({
   const [tab, setTab] = useState<'estructura' | 'dotacion' | 'checklists'>(
     initialTab === 'dotacion' || initialTab === 'checklists' ? initialTab : 'estructura'
   );
+  const [sectorFilter, setSectorFilter] = useState<SectorId | 'todos'>('todos');
+
+  const openSectorTab = (secId: SectorId, targetTab: 'dotacion' | 'checklists') => {
+    setSectorFilter(secId);
+    setTab(targetTab);
+  };
+
+  const filteredShifts =
+    sectorFilter === 'todos'
+      ? state.shiftAssignments
+      : state.shiftAssignments.filter((s) => s.sectorId === sectorFilter);
+
+  const filteredChecklists =
+    sectorFilter === 'todos'
+      ? state.checklistExecutions
+      : state.checklistExecutions.filter((c) => c.sectorId === sectorFilter);
 
   return (
     <div className="space-y-6">
@@ -24,37 +40,48 @@ export const OrganizacionView: React.FC<OrganizacionViewProps> = ({
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Organización</h1>
           <p className="text-sm text-slate-600 mt-1">
-            Estructura de sectores, planificación de dotación y procedimientos operativos sincronizados con las apps móviles.
+            Estructura de sectores, planificación de dotación y procedimientos sincronizados con la App y sus Pantallas.
           </p>
         </div>
 
-        <div className="flex items-center p-1 bg-slate-100 rounded-lg self-start sm:self-auto">
+        <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
+          <div className="flex items-center p-1 bg-slate-100 rounded-lg">
+            <button
+              type="button"
+              onClick={() => setTab('estructura')}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                tab === 'estructura' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+              }`}
+            >
+              Sectores
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('dotacion')}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                tab === 'dotacion' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+              }`}
+            >
+              Dotación ({state.shiftAssignments.filter((s) => s.active).length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('checklists')}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                tab === 'checklists' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+              }`}
+            >
+              Checklists ({state.checklistExecutions.length})
+            </button>
+          </div>
+
           <button
             type="button"
-            onClick={() => setTab('estructura')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-              tab === 'estructura' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-            }`}
+            onClick={() => onNavigate({ hubModule: 'analitica' })}
+            className="min-h-[34px] px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
           >
-            Sectores
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('dotacion')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-              tab === 'dotacion' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-            }`}
-          >
-            Dotación ({state.shiftAssignments.filter((s) => s.active).length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('checklists')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-              tab === 'checklists' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-            }`}
-          >
-            Checklists ({state.checklistExecutions.length})
+            <BarChart3 className="w-3.5 h-3.5 text-blue-700" />
+            Analítica
           </button>
         </div>
       </div>
@@ -65,6 +92,12 @@ export const OrganizacionView: React.FC<OrganizacionViewProps> = ({
             const members = state.employees.filter(
               (e) => e.sectorId === sec.id && e.employmentStatus !== 'inactivo'
             );
+            const sectorShifts = state.shiftAssignments.filter(
+              (s) => s.sectorId === sec.id && s.active
+            ).length;
+            const sectorChecklists = state.checklistTemplates.filter(
+              (c) => c.sectorId === sec.id
+            ).length;
             const sup = state.employees.find((e) => e.id === sec.supervisorEmployeeId);
             return (
               <div
@@ -73,7 +106,13 @@ export const OrganizacionView: React.FC<OrganizacionViewProps> = ({
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h2 className="text-base font-bold text-slate-900">{sec.name}</h2>
+                    <button
+                      type="button"
+                      onClick={() => openSectorTab(sec.id, 'dotacion')}
+                      className="text-left text-base font-bold text-slate-900 hover:text-emerald-700 transition-colors"
+                    >
+                      {sec.name}
+                    </button>
                     <p className="text-xs text-slate-500 mt-0.5">{sec.description}</p>
                   </div>
                   <div className="text-right shrink-0">
@@ -85,11 +124,45 @@ export const OrganizacionView: React.FC<OrganizacionViewProps> = ({
                 </div>
 
                 <div className="text-xs text-slate-600">
-                  Supervisor: <strong>{sup ? `${sup.firstName} ${sup.lastName}` : '—'}</strong>
+                  Supervisor:{' '}
+                  {sup ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onNavigate({
+                          hubModule: 'personal',
+                          hubSubTab: 'legajos',
+                          employeeId: sup.id,
+                        })
+                      }
+                      className="font-semibold text-slate-900 hover:text-emerald-700 underline decoration-slate-300 underline-offset-2"
+                    >
+                      {sup.firstName} {sup.lastName}
+                    </button>
+                  ) : (
+                    <strong>—</strong>
+                  )}
                 </div>
 
                 <div className="text-xs text-slate-500">
                   Puestos del catálogo: {sec.positions.join(' · ')}
+                </div>
+
+                <div className="flex items-center gap-4 text-xs pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => openSectorTab(sec.id, 'dotacion')}
+                    className="font-semibold text-indigo-700 hover:underline"
+                  >
+                    Dotación ({sectorShifts})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openSectorTab(sec.id, 'checklists')}
+                    className="font-semibold text-emerald-700 hover:underline"
+                  >
+                    Procedimientos ({sectorChecklists})
+                  </button>
                 </div>
 
                 <div className="border-t border-slate-100 pt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
@@ -124,17 +197,32 @@ export const OrganizacionView: React.FC<OrganizacionViewProps> = ({
                 Planificación de turnos vigentes
               </h2>
               <p className="text-xs text-slate-500">
-                Sincronizado con App Dotación (Raquel) y consumido directamente por App Fichaje.
+                Sincronizado con la pantalla Planificación de dotación y consumido por Registro de turno.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate({ app: 'dotacion' })}
-              className="min-h-[40px] px-3.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
-            >
-              <CalendarClock className="w-4 h-4" />
-              Abrir App Dotación
-            </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <select
+                aria-label="Filtrar turnos por sector"
+                value={sectorFilter}
+                onChange={(e) => setSectorFilter(e.target.value as SectorId | 'todos')}
+                className="min-h-[38px] px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700"
+              >
+                <option value="todos">Todos los sectores</option>
+                {state.sectors.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => onNavigate({ app: 'dotacion' })}
+                className="min-h-[38px] px-3.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <CalendarClock className="w-4 h-4" />
+                Abrir en Pantallas
+              </button>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -150,20 +238,44 @@ export const OrganizacionView: React.FC<OrganizacionViewProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {state.shiftAssignments.map((sh) => {
+                {filteredShifts.map((sh) => {
                   const emp = state.employees.find((e) => e.id === sh.employeeId);
                   const sec = state.sectors.find((s) => s.id === sh.sectorId);
                   return (
                     <tr key={sh.id} className="hover:bg-slate-50/70">
                       <td className="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">
-                        {emp ? `${emp.firstName} ${emp.lastName}` : sh.employeeId}
+                        {emp ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onNavigate({
+                                hubModule: 'personal',
+                                hubSubTab: 'legajos',
+                                employeeId: emp.id,
+                              })
+                            }
+                            className="hover:text-emerald-700 underline decoration-slate-300 underline-offset-2"
+                          >
+                            {emp.firstName} {emp.lastName}
+                          </button>
+                        ) : (
+                          sh.employeeId
+                        )}
                       </td>
                       <td className="py-3 px-4 text-slate-700">
                         {sec?.shortName} · {sh.position}
                       </td>
                       <td className="py-3 px-4 font-mono tabular-nums text-slate-900 whitespace-nowrap">
-                        {sh.startTime} – {sh.endTime}
-                        {sh.isOvernight ? ' (nocturno)' : ''}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onNavigate({ hubModule: 'personal', hubSubTab: 'asistencia' })
+                          }
+                          className="hover:text-emerald-700 underline decoration-slate-300 underline-offset-2"
+                        >
+                          {sh.startTime} – {sh.endTime}
+                          {sh.isOvernight ? ' (nocturno)' : ''}
+                        </button>
                       </td>
                       <td className="py-3 px-4 text-slate-600">
                         {sh.weekdays.map((d) => WEEKDAY_LABELS[d].short).join(', ')}
@@ -180,6 +292,13 @@ export const OrganizacionView: React.FC<OrganizacionViewProps> = ({
                     </tr>
                   );
                 })}
+                {filteredShifts.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="py-8 text-center text-slate-500">
+                      Sin turnos asignados para el sector seleccionado.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -195,17 +314,32 @@ export const OrganizacionView: React.FC<OrganizacionViewProps> = ({
                   Ejecuciones de checklists y auditoría
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Alimentado automáticamente desde App Checklists.
+                  Alimentado automáticamente desde la pantalla Procedimientos.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate({ app: 'checklists' })}
-                className="min-h-[40px] px-3.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
-              >
-                <ClipboardCheck className="w-4 h-4" />
-                Abrir App Checklists
-              </button>
+              <div className="flex items-center gap-2 flex-wrap">
+                <select
+                  aria-label="Filtrar checklists por sector"
+                  value={sectorFilter}
+                  onChange={(e) => setSectorFilter(e.target.value as SectorId | 'todos')}
+                  className="min-h-[38px] px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700"
+                >
+                  <option value="todos">Todos los sectores</option>
+                  {state.sectors.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => onNavigate({ app: 'checklists' })}
+                  className="min-h-[38px] px-3.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+                >
+                  <ClipboardCheck className="w-4 h-4" />
+                  Abrir en Pantallas
+                </button>
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -219,14 +353,22 @@ export const OrganizacionView: React.FC<OrganizacionViewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {state.checklistExecutions.map((ex) => {
+                  {filteredChecklists.map((ex) => {
                     const perf = state.employees.find((e) => e.id === ex.performingEmployeeId);
                     const verif = state.employees.find((e) => e.id === ex.verifiedByEmployeeId);
                     const sec = state.sectors.find((s) => s.id === ex.sectorId);
                     return (
                       <tr key={ex.id} className="hover:bg-slate-50/70">
                         <td className="py-3 px-4">
-                          <div className="font-semibold text-slate-900">{ex.templateTitle}</div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onNavigate({ app: 'checklists', recordId: ex.id })
+                            }
+                            className="font-semibold text-slate-900 hover:text-emerald-700 text-left underline decoration-slate-300 underline-offset-2"
+                          >
+                            {ex.templateTitle}
+                          </button>
                           <div className="text-[11px] font-mono text-slate-400">
                             {ex.templateVersion} · {ex.date}
                           </div>
@@ -235,7 +377,23 @@ export const OrganizacionView: React.FC<OrganizacionViewProps> = ({
                           {sec?.shortName} · {ex.shiftLabel}
                         </td>
                         <td className="py-3 px-4 text-slate-800">
-                          {perf ? `${perf.firstName} ${perf.lastName}` : ex.performingEmployeeId}
+                          {perf ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onNavigate({
+                                  hubModule: 'personal',
+                                  hubSubTab: 'legajos',
+                                  employeeId: perf.id,
+                                })
+                              }
+                              className="hover:text-emerald-700 underline decoration-slate-300 underline-offset-2"
+                            >
+                              {perf.firstName} {perf.lastName}
+                            </button>
+                          ) : (
+                            ex.performingEmployeeId
+                          )}
                         </td>
                         <td className="py-3 px-4 font-semibold text-slate-700">
                           {ex.completionStatus}
@@ -261,6 +419,13 @@ export const OrganizacionView: React.FC<OrganizacionViewProps> = ({
                       </tr>
                     );
                   })}
+                  {filteredChecklists.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-slate-500">
+                        Sin ejecuciones registradas para el sector seleccionado.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -300,7 +465,7 @@ export const OrganizacionView: React.FC<OrganizacionViewProps> = ({
               className="text-xs font-semibold text-blue-700 hover:underline inline-flex items-center gap-1"
             >
               <Smartphone className="w-3.5 h-3.5" />
-              Reasignar checklist desde App móvil
+              Reasignar procedimiento en Pantallas
             </button>
           </div>
         </div>

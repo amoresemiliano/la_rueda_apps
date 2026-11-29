@@ -9,6 +9,8 @@ export type RoleId =
 
 export type HubModuleId =
   | 'inicio'
+  | 'app_gestion'
+  | 'galeria_7_apps'
   | 'apps_operativas'
   | 'organizacion'
   | 'gestion'

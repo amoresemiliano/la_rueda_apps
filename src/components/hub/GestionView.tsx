@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  BarChart3,
   Boxes,
   CheckCircle2,
   Download,
@@ -38,26 +39,36 @@ export const GestionView: React.FC<GestionViewProps> = ({ initialTab, onNavigate
           </p>
         </div>
 
-        <div className="flex items-center p-1 bg-slate-100 rounded-lg flex-wrap">
-          {(
-            [
-              ['compras', `Compras (${state.purchaseRequests.length})`],
-              ['inventarios', `Inventarios (${state.inventoryCounts.length})`],
-              ['mermas', `Mermas (${state.wasteLossRecords.length})`],
-              ['ventas', 'Ventas y reservas'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setTab(id)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-                tab === id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center p-1 bg-slate-100 rounded-lg flex-wrap">
+            {(
+              [
+                ['compras', `Compras (${state.purchaseRequests.length})`],
+                ['inventarios', `Inventarios (${state.inventoryCounts.length})`],
+                ['mermas', `Mermas (${state.wasteLossRecords.length})`],
+                ['ventas', 'Ventas y reservas'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                  tab === id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate({ hubModule: 'analitica' })}
+            className="min-h-[34px] px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <BarChart3 className="w-3.5 h-3.5 text-blue-700" />
+            Analítica
+          </button>
         </div>
       </div>
 
@@ -80,7 +91,7 @@ export const GestionView: React.FC<GestionViewProps> = ({ initialTab, onNavigate
                 className="min-h-[38px] px-3.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <ShoppingBag className="w-3.5 h-3.5" />
-                Abrir App Compras
+                Abrir Solicitudes de compra
               </button>
             </div>
 
@@ -262,7 +273,7 @@ export const GestionView: React.FC<GestionViewProps> = ({ initialTab, onNavigate
               <div>
                 <h2 className="text-sm font-bold text-slate-900">Catálogo y saldos de inventario</h2>
                 <p className="text-xs text-slate-500">
-                  Fuente única compartida entre App Inventarios, App Compras y App Mermas.
+                  Fuente única compartida entre Stock e inventarios, Solicitudes de compra y Mermas y desperdicios.
                 </p>
               </div>
               <button
@@ -271,7 +282,7 @@ export const GestionView: React.FC<GestionViewProps> = ({ initialTab, onNavigate
                 className="min-h-[38px] px-3.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <Boxes className="w-3.5 h-3.5" />
-                Abrir App Inventarios
+                Abrir Stock e inventarios
               </button>
             </div>
 
@@ -435,7 +446,7 @@ export const GestionView: React.FC<GestionViewProps> = ({ initialTab, onNavigate
               className="min-h-[38px] px-3.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <Scale className="w-3.5 h-3.5" />
-              Abrir App Mermas
+              Abrir Mermas y desperdicios
             </button>
           </div>
           <div className="overflow-x-auto">

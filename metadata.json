@@ -2,5 +2,7 @@
   "name": "La Rueda 1975 — Management Hub",
   "description": "Plataforma operativa y galería móvil de gestión integral para La Rueda 1975 (VEGEN Digital).",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

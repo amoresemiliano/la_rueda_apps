@@ -5,6 +5,7 @@ import {
   Briefcase,
   Building2,
   Home,
+  LayoutGrid,
   Menu,
   Settings,
   Smartphone,
@@ -20,6 +21,7 @@ import { InicioView } from './components/hub/InicioView';
 import { OrganizacionView } from './components/hub/OrganizacionView';
 import { PersonalView } from './components/hub/PersonalView';
 import { AppsOperativasView } from './components/mobile/AppsOperativasView';
+import { RoleBasedMobileAccess } from './components/mobile/RoleBasedMobileAccess';
 import { ROLE_LABELS } from './data/seedData';
 import { StoreProvider, useStore } from './data/store';
 import { DeepLinkTarget, HubModuleId, MobileAppId } from './types/domain';
@@ -30,7 +32,8 @@ const NAV_ITEMS: {
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
   { id: 'inicio', label: 'Inicio', icon: Home },
-  { id: 'apps_operativas', label: 'Apps Operativas', icon: Smartphone },
+  { id: 'app_gestion', label: 'App', icon: Smartphone },
+  { id: 'galeria_7_apps', label: 'Pantallas', icon: LayoutGrid },
   { id: 'organizacion', label: 'Organización', icon: Building2 },
   { id: 'gestion', label: 'Gestión', icon: Briefcase },
   { id: 'personal', label: 'Personal', icon: Users },
@@ -40,7 +43,9 @@ const NAV_ITEMS: {
 
 const MODULE_TITLES: Record<HubModuleId, string> = {
   inicio: 'Inicio',
-  apps_operativas: 'Apps Operativas',
+  app_gestion: 'App',
+  galeria_7_apps: 'Pantallas',
+  apps_operativas: 'App',
   organizacion: 'Organización',
   gestion: 'Gestión',
   personal: 'Personal',
@@ -49,8 +54,8 @@ const MODULE_TITLES: Record<HubModuleId, string> = {
 };
 
 const HubShell: React.FC = () => {
-  const { state, activeUser, activeRole, setActiveUserById } = useStore();
-  const [activeModule, setActiveModule] = useState<HubModuleId>('apps_operativas');
+  const { state, activeUser, activeRole } = useStore();
+  const [activeModule, setActiveModule] = useState<HubModuleId>('inicio');
   const [activeMobileApp, setActiveMobileApp] = useState<MobileAppId | null>(null);
   const [deepLinkContext, setDeepLinkContext] = useState<DeepLinkTarget | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -65,10 +70,12 @@ const HubShell: React.FC = () => {
   const handleNavigate = (target: DeepLinkTarget) => {
     setDeepLinkContext(target);
     if (target.app) {
-      setActiveModule('apps_operativas');
+      setActiveModule('galeria_7_apps');
       setActiveMobileApp(target.app);
     } else if (target.hubModule) {
-      setActiveModule(target.hubModule);
+      setActiveModule(
+        target.hubModule === 'apps_operativas' ? 'app_gestion' : target.hubModule
+      );
       setActiveMobileApp(null);
     }
     setMobileMenuOpen(false);
@@ -90,7 +97,9 @@ const HubShell: React.FC = () => {
     <nav className="flex-1 px-3 py-4 space-y-1" aria-label="Navegación principal">
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
-        const isCurrent = activeModule === item.id;
+        const isCurrent =
+          activeModule === item.id ||
+          (activeModule === 'apps_operativas' && item.id === 'app_gestion');
         return (
           <button
             key={item.id}
@@ -113,8 +122,8 @@ const HubShell: React.FC = () => {
   return (
     <div className="min-h-screen flex bg-[#F8F9FA] text-slate-900">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-[#14171A] text-white shrink-0 border-r border-slate-800 sticky top-0 h-screen">
-        <div className="px-5 py-5 border-b border-white/10">
+      <aside className="hidden lg:flex lg:flex-col lg:w-56 bg-[#14171A] text-white shrink-0 border-r border-slate-800 sticky top-0 h-screen">
+        <div className="px-4 py-5 border-b border-white/10">
           <BrandLogo tone="light" />
         </div>
         {renderSidebarLinks()}
@@ -153,8 +162,8 @@ const HubShell: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 lg:px-8 h-14 flex items-center justify-between gap-4 shrink-0">
+        {/* Top Bar (Global role switcher removed; Alerts preserved) */}
+        <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 lg:px-6 h-14 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -174,22 +183,6 @@ const HubShell: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            {/* Quick Demo Persona Switcher */}
-            <label className="hidden sm:inline-flex items-center">
-              <span className="sr-only">Cambiar usuario demo</span>
-              <select
-                value={activeUser.id}
-                onChange={(e) => setActiveUserById(e.target.value)}
-                className="min-h-[36px] max-w-[220px] px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
-              >
-                {state.employees.map((emp) => (
-                  <option key={emp.id} value={emp.id}>
-                    {emp.firstName} {emp.lastName} ({ROLE_LABELS[emp.roleId]})
-                  </option>
-                ))}
-              </select>
-            </label>
-
             {/* In-app Notifications trigger */}
             <button
               type="button"
@@ -209,9 +202,12 @@ const HubShell: React.FC = () => {
         </header>
 
         {/* Active Module Viewport */}
-        <main className="flex-1 px-4 lg:px-8 py-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-4 lg:px-6 py-5 max-w-[1460px] w-full mx-auto">
           {activeModule === 'inicio' && <InicioView onNavigate={handleNavigate} />}
-          {activeModule === 'apps_operativas' && (
+          {(activeModule === 'app_gestion' || activeModule === 'apps_operativas') && (
+            <RoleBasedMobileAccess onNavigate={handleNavigate} />
+          )}
+          {activeModule === 'galeria_7_apps' && (
             <AppsOperativasView
               activeAppId={activeMobileApp}
               deepLinkContext={deepLinkContext}
@@ -221,14 +217,14 @@ const HubShell: React.FC = () => {
           )}
           {activeModule === 'organizacion' && (
             <OrganizacionView
-              key={`org-${deepLinkContext?.hubSubTab || ''}`}
+              key={`org-${deepLinkContext?.hubSubTab || ''}-${deepLinkContext?.recordId || ''}`}
               initialTab={deepLinkContext?.hubSubTab}
               onNavigate={handleNavigate}
             />
           )}
           {activeModule === 'gestion' && (
             <GestionView
-              key={`gest-${deepLinkContext?.hubSubTab || ''}`}
+              key={`gest-${deepLinkContext?.hubSubTab || ''}-${deepLinkContext?.recordId || ''}`}
               initialTab={deepLinkContext?.hubSubTab}
               onNavigate={handleNavigate}
             />
@@ -241,7 +237,7 @@ const HubShell: React.FC = () => {
               onNavigate={handleNavigate}
             />
           )}
-          {activeModule === 'analitica' && <AnaliticaView />}
+          {activeModule === 'analitica' && <AnaliticaView onNavigate={handleNavigate} />}
           {activeModule === 'configuracion' && <ConfiguracionView />}
         </main>
       </div>

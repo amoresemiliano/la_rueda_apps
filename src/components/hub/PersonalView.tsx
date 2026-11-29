@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Clock, Search, UserPlus } from 'lucide-react';
+import { BarChart3, Clock, Search, UserPlus } from 'lucide-react';
 import { CONTRACT_LABELS, EMPLOYMENT_STATUS_LABELS } from '../../data/seedData';
 import { useStore } from '../../data/store';
 import { DeepLinkTarget, SectorId } from '../../types/domain';
@@ -83,7 +83,16 @@ export const PersonalView: React.FC<PersonalViewProps> = ({
             className="min-h-[38px] px-3.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
           >
             <UserPlus className="w-3.5 h-3.5" />
-            Alta móvil (Ramiro)
+            Alta de personal
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate({ hubModule: 'analitica' })}
+            className="min-h-[38px] px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <BarChart3 className="w-3.5 h-3.5 text-blue-700" />
+            Analítica
           </button>
         </div>
       </div>
@@ -237,7 +246,7 @@ export const PersonalView: React.FC<PersonalViewProps> = ({
                   }
                   className="w-full min-h-[40px] rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
                 >
-                  Programar turno en App Dotación
+                  Programar turno en Dotación
                 </button>
               </div>
             </aside>
@@ -262,7 +271,7 @@ export const PersonalView: React.FC<PersonalViewProps> = ({
               className="min-h-[38px] px-3.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <Clock className="w-3.5 h-3.5" />
-              Abrir App Fichaje
+              Abrir Registro de turno
             </button>
           </div>
 
@@ -285,9 +294,20 @@ export const PersonalView: React.FC<PersonalViewProps> = ({
                   return (
                     <tr key={rec.id} className="hover:bg-slate-50/70">
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-900">
-                          {emp ? `${emp.firstName} ${emp.lastName}` : rec.employeeId}
-                        </div>
+                        {emp ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedEmpId(emp.id);
+                              setTab('legajos');
+                            }}
+                            className="font-semibold text-slate-900 hover:text-emerald-700 underline decoration-slate-300 underline-offset-2 text-left"
+                          >
+                            {emp.firstName} {emp.lastName}
+                          </button>
+                        ) : (
+                          <div className="font-semibold text-slate-900">{rec.employeeId}</div>
+                        )}
                         <div className="text-[11px] font-mono text-slate-400">{rec.date}</div>
                       </td>
                       <td className="py-3 px-4 text-slate-700">
